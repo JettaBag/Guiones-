@@ -25,12 +25,35 @@ Antes de entregar cualquier lista de clientes nuevos:
    y cuáles fueron los repetidos.
 7. Para auditar el historial completo: `python3 scripts/revisar_duplicados.py auditar`.
 
+## Cómo buscar MEJORES clientes (cajas para zapatos)
+
+Prioriza en este orden (es el mismo puntaje que usa la página):
+1. **Compran por volumen** (+3): fábricas y talleres de calzado, bodegas mayoristas, distribuidores,
+   importadores. Zonas fuertes: Bucaramanga (capital del calzado), Cúcuta, barrio Restrepo (Bogotá),
+   El Hueco, Megacentro y la Minorista (Medellín), centro de Cali.
+2. **Marcas propias** (+3): fabrican su calzado y quieren cajas con su logo (pedido más grande).
+3. **WhatsApp verificado** (+3) en la bio, el link de la bio o su web. Por verificar vale +1.
+4. **Tamaño** mediano o grande (+2), pequeño (+1).
+- Menos prioridad: revendedores pequeños que ya reciben los tenis en caja de la bodega.
+- Temporada: en diciembre empuja regalos; en enero busca **calzado escolar** (fábricas de zapato
+  colegial) porque es su temporada alta.
+- Descarta: cuentas de otros países (Venezuela, Perú, México), tiendas de ropa sin calzado, cuentas sin
+  número y con menos de 50 seguidores.
+- En cada contacto anota **por qué es buen cliente** (volumen, marca propia, zona) en la columna notas.
+- Antes de buscar más, revisa el panel **"Resultados: qué está funcionando"** de la página (o la base
+  de datos `seguimiento`): busca más clientes del tipo, la lista y el canal que más responden.
+
 ## Página de seguimiento
 
 - Artifact: https://claude.ai/artifact/QNzXoKSgVDP3QV7FvtADkg (copia local: `seguimiento_envios.html`).
 - Guarda el estado en localStorage y en la base de datos de la página (colección `seguimiento`).
   El historial de contactos entregados también se guarda en localStorage (`jetta_historial_contactos`).
 - Al agregar una lista nueva, mantén los ids de los contactos existentes: el estado guardado depende de ellos.
+- Marca `vol: 1` en los datos de cada contacto que sea fábrica, bodega, mayorista o distribuidor (el puntaje lo usa).
+- Seguimiento: a los 3 días sin respuesta la página propone UN recordatorio corto (cuenta para el límite diario);
+  a los 7 días del seguimiento sin respuesta sugiere marcar "no interesado". El usuario decide.
+- Para tiendas sin número, la página tiene "Buscar su WhatsApp en Google" y un campo para guardar el número
+  encontrado (se normaliza y se rechaza si ya es de otro contacto del historial).
 
 ## Sistema semanal de la tienda de tenis ("corre el sistema de la semana")
 
