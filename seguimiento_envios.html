@@ -303,6 +303,7 @@ function cambiar(id, cambios){
 }
 
 // ---------- Acciones ----------
+const COPIADO = {};   // id -> mensaje copiado (aún sin confirmar que se envió); la tienda no se mueve de su lugar
 function enviarPrimero(d, numero, msg){
   if (reg(d.id).estado !== "pendiente" || contactadoEn(d)) return false;
   cambiar(d.id, {estado:"enviado", fecha:diaCO(now()), numero, mensaje:msg, primerTs:now()});
@@ -311,6 +312,13 @@ function enviarPrimero(d, numero, msg){
   return true;
 }
 function toast(t){ const x=document.getElementById("toast"); x.textContent=t; x.classList.add("on"); clearTimeout(toast._t); toast._t=setTimeout(()=>x.classList.remove("on"),2600); }
+function marcarCopiado(row, btn, act, confirmar, etiqueta){
+  btn.textContent="✓ Copiado · copiar otra vez";
+  if (!act.querySelector(".ya-envie")){
+    const y=el("button","btn wa ya-envie",etiqueta); y.type="button"; y.addEventListener("click",confirmar);
+    const vp=act.querySelector(".ver-perfil"); if (vp) vp.after(y); else btn.after(y);
+  }
+}
 async function copiar(txt){
   try { await navigator.clipboard.writeText(txt); return true; }
   catch(e){ const a=document.createElement("textarea"); a.value=txt; document.body.appendChild(a); a.select(); let ok=false; try{ ok=document.execCommand("copy"); }catch(_){} a.remove(); return ok; }
@@ -386,7 +394,7 @@ function fila(d){
     box.appendChild(gb); info.appendChild(box);
   }
   if (r.estado==="pendiente"){
-    info.appendChild(el("div","prev","Mensaje que se enviará: "+msgNuevo));
+    info.appendChild(el("div","prev",(COPIADO[d.id]?"Mensaje copiado: ":"Mensaje que se enviará: ")+(COPIADO[d.id]||msgNuevo)));
   } else {
     const s = el("div","sent");
     const desde = r.numero==="directo" ? "por mensaje directo" : r.numero ? "desde "+NUMS[r.numero].label : "desde un número no registrado";
@@ -412,14 +420,17 @@ function fila(d){
     act.appendChild(a);
     info.appendChild(el("div","prev","Seguimiento que se enviará: "+ms));
   } else if (b.segDm){
-    const ms = seguimientoMsg(d, S.rot);
-    const c = el("button","btn dm",b.txt); c.type="button";
-    c.addEventListener("click", async ()=>{ const ok=await copiar(ms); cambiar(d.id,{segTs:now(), segNum:"directo", segMsg:ms}); S.rot++; guardarLocal(); render(); toast(ok?"Seguimiento copiado. Pégalo en su chat.":"No se pudo copiar."); });
+    const ms = COPIADO[d.id] || seguimientoMsg(d, S.rot);
+    const c = el("button","btn dm",COPIADO[d.id]?"✓ Copiado · copiar otra vez":b.txt); c.type="button";
+    c.addEventListener("click", async ()=>{ const ok=await copiar(ms); COPIADO[d.id]=ms; marcarCopiado(row, c, act, ()=>{ cambiar(d.id,{segTs:now(), segNum:"directo", segMsg:ms}); S.rot++; delete COPIADO[d.id]; guardarLocal(); render(); toast("Seguimiento marcado como enviado."); }, "Ya envié el seguimiento");
+      toast(ok?"Seguimiento copiado. Toca \"Ver perfil\", pégalo en su chat y luego toca \"Ya envié el seguimiento\".":"No se pudo copiar: mantén presionado el texto para copiarlo."); });
     act.appendChild(c);
     info.appendChild(el("div","prev","Seguimiento: "+ms));
   } else if (b.dm){
-    const c = el("button","btn dm",b.txt); c.type="button";
-    c.addEventListener("click", async ()=>{ const ok=await copiar(msgNuevo); if (enviarPrimero(d,"directo",msgNuevo)) render(); toast(ok?"Mensaje copiado. Abre su perfil y pégalo en el chat.":"No se pudo copiar: mantén presionado el texto del mensaje para copiarlo."); });
+    const msg = COPIADO[d.id] || msgNuevo;
+    const c = el("button","btn dm",COPIADO[d.id]?"✓ Copiado · copiar otra vez":b.txt); c.type="button";
+    c.addEventListener("click", async ()=>{ const ok=await copiar(msg); COPIADO[d.id]=msg; marcarCopiado(row, c, act, ()=>{ delete COPIADO[d.id]; if (enviarPrimero(d,"directo",msg)) { render(); toast("Marcado como enviado."); } }, "Ya lo envié");
+      toast(ok?"Mensaje copiado. Toca \"Ver perfil\", pégalo en su chat y luego toca \"Ya lo envié\".":"No se pudo copiar: mantén presionado el texto del mensaje para copiarlo."); });
     act.appendChild(c);
   } else {
     const x = el("button","btn"+(b.espera?" wa-btn":""), b.txt); x.disabled=true; if (b.espera) x.dataset.n=b.n||n; act.appendChild(x);
@@ -438,7 +449,11 @@ function fila(d){
       act.appendChild(co);
     }
   }
-  if (d.perfil && d.perfil.startsWith("https://")){ const p=el("a","btn ghost","Ver perfil"); p.href=d.perfil; p.target="_blank"; p.rel="noopener"; act.appendChild(p); }
+  if (d.perfil && d.perfil.startsWith("https://")){ const p=el("a","btn ghost ver-perfil","Ver perfil"); p.href=d.perfil; p.target="_blank"; p.rel="noopener"; act.appendChild(p); }
+  if (COPIADO[d.id] && (b.dm || b.segDm)){ const y=el("button","btn wa ya-envie", b.dm?"Ya lo envié":"Ya envié el seguimiento"); y.type="button";
+    y.addEventListener("click",()=>{ const m=COPIADO[d.id]; delete COPIADO[d.id];
+      if (b.dm){ if (enviarPrimero(d,"directo",m)) toast("Marcado como enviado."); } else { cambiar(d.id,{segTs:now(), segNum:"directo", segMsg:m}); S.rot++; guardarLocal(); toast("Seguimiento marcado como enviado."); }
+      render(); }); act.appendChild(y); }
   const sel = el("select"); sel.id="estado-"+d.id; sel.setAttribute("aria-label","Estado de "+d.nombre);
   EST.forEach(e=>{ const o=el("option",null,e); o.value=e; if (e===r.estado) o.selected=true; sel.appendChild(o); });
   sel.addEventListener("change", ()=>{
