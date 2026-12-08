@@ -102,6 +102,7 @@ h2 small{font:400 13px var(--f-body);color:var(--muted)}
 @media (max-width:680px){.row{grid-template-columns:minmax(0,1fr)}.act{justify-content:flex-start}}
 @media (max-width:520px){.num{padding:8px 10px;gap:4px}.num .lab{font-size:13.5px}.num .act{display:none}.num .cnt{font-size:12.5px}.num .cnt b{font-size:17px}.num .st{font-size:12px}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.aviso-num{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:1.4}
 </style>
 
 <div class="wrap">
@@ -131,8 +132,7 @@ h2 small{font:400 13px var(--f-body);color:var(--muted)}
     <div class="filters">
       <label>Estado <select id="fEstado"><option value="">Todos</option></select></label>
       <label>Número <select id="fNum">
-        <option value="">Todos</option><option value="activo">El que estoy usando</option>
-        <option value="normal">WhatsApp normal</option><option value="business">WhatsApp Business</option>
+        <option value="">Solo el número que estoy usando</option><option value="todos">Los dos números</option>
         <option value="directo">Mensaje directo (IG, TikTok, Facebook)</option></select></label>
       <label>Orden <select id="fOrden"><option value="prioridad">Mejores clientes primero</option><option value="lista">Orden de la lista</option></select></label>
       <label><input type="search" id="fBuscar" placeholder="Buscar tienda o ciudad" aria-label="Buscar tienda o ciudad"></label>
@@ -465,14 +465,19 @@ function render(){
     const r=reg(d.id), n=asignado(d);
     if (fE && r.estado!==fE) return false;
     const nd = (r.estado!=="pendiente" && r.numero) ? r.numero : n;   // número con el que se escribió, o el asignado si aún está pendiente
-    if (fN==="activo" && nd!==S.activo) return false;
-    if (fN && fN!=="activo" && nd!==fN) return false;
+    if (!fN && nd!=="directo" && nd!==S.activo) return false;   // separa WhatsApp normal y Business
+    if (fN==="directo" && nd!=="directo") return false;
     if (fB && !(d.nombre+" "+d.ciudad).toLowerCase().includes(fB)) return false;
     return true;
   });
   pintarContador(base);
   pintarResultados();
   const g=document.getElementById("groups"); g.textContent="";
+  if (!fN){ const otro = S.activo==="business" ? "normal" : "business";
+    const nOtro = base.filter(d=>{ const r=reg(d.id); const nd=(r.estado!=="pendiente"&&r.numero)?r.numero:asignado(d); return nd===otro; }).length;
+    const av=el("p","aviso-num"); av.appendChild(el("b",null,"Estás en "+NUMS[S.activo].label+". "));
+    av.appendChild(document.createTextNode("Solo ves sus mensajes y los mensajes directos (IG, TikTok, Facebook). Los "+nOtro+" de "+NUMS[otro].label+" aparecen cuando tocas ese número arriba."));
+    g.appendChild(av); }
   const orden = document.getElementById("fOrden").value;
   const due = items.filter(d=>tocaSeguimiento(d));
   const resto = items.filter(d=>!tocaSeguimiento(d));
